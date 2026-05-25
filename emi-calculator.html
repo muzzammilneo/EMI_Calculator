@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EMI Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #18181f;
+    --surface3: #1e1e28;
+    --border: rgba(255,255,255,0.07);
+    --border-hover: rgba(255,255,255,0.14);
+    --accent: #7c6dfa;
+    --accent2: #a78bfa;
+    --accent-glow: rgba(124,109,250,0.25);
+    --green: #34d399;
+    --coral: #f87171;
+    --amber: #fbbf24;
+    --text: #f0f0ff;
+    --text-muted: #8888aa;
+    --text-faint: #44445a;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Sora', sans-serif;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem 4rem;
+    background-image:
+      radial-gradient(ellipse 60% 40% at 20% 10%, rgba(124,109,250,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 30% at 80% 80%, rgba(167,139,250,0.06) 0%, transparent 50%);
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+    animation: fadeUp 0.6s ease both;
+  }
+  .header-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    background: rgba(124,109,250,0.1);
+    border: 1px solid rgba(124,109,250,0.2);
+    padding: 4px 14px;
+    border-radius: 99px;
+    margin-bottom: 1rem;
+  }
+  h1 {
+    font-size: clamp(1.8rem, 5vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #f0f0ff 30%, var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .subtitle {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-top: 0.5rem;
+    font-weight: 400;
+  }
+
+  .calculator {
+    width: 100%;
+    max-width: 780px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+
+  @media (max-width: 640px) {
+    .calculator { grid-template-columns: 1fr; }
+    .result-panel { order: -1; }
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    transition: border-color 0.2s;
+  }
+  .panel:hover { border-color: var(--border-hover); }
+
+  .panel-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 1.5rem;
+  }
+
+  /* Sliders */
+  .field { margin-bottom: 1.5rem; }
+  .field:last-child { margin-bottom: 0; }
+  .field-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 0.7rem;
+  }
+  .field-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+  .field-value {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--accent2);
+    background: rgba(124,109,250,0.08);
+    padding: 2px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(124,109,250,0.15);
+    min-width: 80px;
+    text-align: center;
+    transition: color 0.2s;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--surface3);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+    position: relative;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid var(--bg);
+    box-shadow: 0 0 0 1px var(--accent), 0 0 12px var(--accent-glow);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid var(--bg);
+    box-shadow: 0 0 0 1px var(--accent), 0 0 12px var(--accent-glow);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  input[type=range]:hover::-webkit-slider-thumb {
+    transform: scale(1.2);
+    box-shadow: 0 0 0 1px var(--accent2), 0 0 20px var(--accent-glow);
+  }
+
+  .range-ticks {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+  }
+  .range-ticks span {
+    font-size: 10px;
+    color: var(--text-faint);
+    font-family: var(--mono);
+  }
+
+  /* Divider in input panel */
+  .field-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 1.5rem 0;
+  }
+  .fee-badge {
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-top: 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    line-height: 1.4;
+  }
+  .fee-badge::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--amber);
+    flex-shrink: 0;
+  }
+
+  /* Result panel */
+  .result-panel { display: flex; flex-direction: column; gap: 1rem; }
+
+  .emi-card {
+    background: linear-gradient(135deg, rgba(124,109,250,0.12), rgba(124,109,250,0.04));
+    border: 1px solid rgba(124,109,250,0.25);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .emi-card::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background: linear-gradient(135deg, rgba(124,109,250,0.2), transparent 60%);
+    pointer-events: none;
+  }
+  .emi-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 0.5rem;
+  }
+  .emi-amount {
+    font-family: var(--mono);
+    font-size: clamp(2rem, 6vw, 2.8rem);
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.02em;
+    transition: all 0.3s;
+  }
+  .emi-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1rem;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .stat-card:hover { border-color: var(--border-hover); transform: translateY(-1px); }
+  .stat-label {
+    font-size: 11px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .stat-val {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 500;
+    transition: color 0.3s;
+  }
+  .stat-val.green { color: var(--green); }
+  .stat-val.coral { color: var(--coral); }
+  .stat-val.amber { color: var(--amber); }
+  .stat-val.white { color: var(--text); }
+
+  /* Breakdown bar */
+  .breakdown-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1.25rem;
+  }
+  .breakdown-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 1rem;
+  }
+  .stacked-bar {
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+    display: flex;
+    background: var(--surface3);
+    margin-bottom: 1rem;
+  }
+  .bar-seg {
+    height: 100%;
+    transition: width 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .bar-p { background: var(--green); }
+  .bar-i { background: var(--coral); }
+  .bar-f { background: var(--amber); }
+
+  .legend-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+  .legend-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-muted);
+  }
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .legend-pct {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-faint);
+  }
+
+  /* Effective cost */
+  .effective-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .effective-label {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .effective-val {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--accent2);
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .pulse {
+    animation: pulse 0.3s ease;
+  }
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+    100% { transform: scale(1); }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-tag">Financial Tool</div>
+  <h1>EMI Calculator</h1>
+  <p class="subtitle">Equated Monthly Installment with fees & charges</p>
+</div>
+
+<div class="calculator">
+
+  <!-- Input Panel -->
+  <div class="panel">
+    <div class="panel-title">Loan Parameters</div>
+
+    <div class="field">
+      <div class="field-header">
+        <span class="field-label">Loan Amount</span>
+        <span class="field-value" id="amt-out">₹5,00,000</span>
+      </div>
+      <input type="range" id="amt" min="10000" max="10000000" step="10000" value="500000">
+      <div class="range-ticks"><span>₹10K</span><span>₹50L</span><span>₹1Cr</span></div>
+    </div>
+
+    <div class="field">
+      <div class="field-header">
+        <span class="field-label">Interest Rate (% p.a.)</span>
+        <span class="field-value" id="rate-out">8.5%</span>
+      </div>
+      <input type="range" id="rate" min="1" max="30" step="0.1" value="8.5">
+      <div class="range-ticks"><span>1%</span><span>15%</span><span>30%</span></div>
+    </div>
+
+    <div class="field">
+      <div class="field-header">
+        <span class="field-label">Tenure</span>
+        <span class="field-value" id="tenure-out">5 yrs</span>
+      </div>
+      <input type="range" id="tenure" min="1" max="30" step="1" value="5">
+      <div class="range-ticks"><span>1yr</span><span>15yr</span><span>30yr</span></div>
+    </div>
+
+    <div class="field-divider"></div>
+    <div class="panel-title" style="margin-bottom:1rem;">Processing Charges</div>
+
+    <div class="field">
+      <div class="field-header">
+        <span class="field-label">Processing Fee (%)</span>
+        <span class="field-value" id="fee-pct-out">1.0%</span>
+      </div>
+      <input type="range" id="fee-pct" min="0" max="5" step="0.1" value="1">
+      <div class="range-ticks"><span>0%</span><span>2.5%</span><span>5%</span></div>
+    </div>
+
+    <div class="field" style="margin-bottom:0.5rem;">
+      <div class="field-header">
+        <span class="field-label">GST on Fee</span>
+        <span class="field-value" id="gst-out">18%</span>
+      </div>
+      <input type="range" id="gst" min="0" max="28" step="1" value="18">
+      <div class="range-ticks"><span>0%</span><span>14%</span><span>28%</span></div>
+    </div>
+
+    <div class="fee-badge" id="fee-note">Processing fee: ₹5,000 + GST ₹900 = ₹5,900</div>
+  </div>
+
+  <!-- Result Panel -->
+  <div class="result-panel">
+
+    <div class="emi-card">
+      <div class="emi-label">Monthly EMI</div>
+      <div class="emi-amount" id="emi-val">₹0</div>
+      <div class="emi-sub" id="emi-sub">for 60 months</div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Principal</div>
+        <div class="stat-val green" id="principal-val">₹5,00,000</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Interest</div>
+        <div class="stat-val coral" id="int-val">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Fees + GST</div>
+        <div class="stat-val amber" id="fee-val">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Cost</div>
+        <div class="stat-val white" id="total-val">—</div>
+      </div>
+    </div>
+
+    <div class="breakdown-card">
+      <div class="breakdown-title">Cost Breakdown</div>
+      <div class="stacked-bar">
+        <div class="bar-seg bar-p" id="p-bar" style="width:0%"></div>
+        <div class="bar-seg bar-i" id="i-bar" style="width:0%"></div>
+        <div class="bar-seg bar-f" id="f-bar" style="width:0%"></div>
+      </div>
+      <div class="legend-row">
+        <div class="legend-item">
+          <div class="legend-left">
+            <div class="legend-dot" style="background:var(--green)"></div>
+            <span>Principal</span>
+          </div>
+          <span class="legend-pct" id="p-pct">—</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-left">
+            <div class="legend-dot" style="background:var(--coral)"></div>
+            <span>Interest</span>
+          </div>
+          <span class="legend-pct" id="i-pct">—</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-left">
+            <div class="legend-dot" style="background:var(--amber)"></div>
+            <span>Processing fee + GST</span>
+          </div>
+          <span class="legend-pct" id="f-pct">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="effective-card">
+      <span class="effective-label">Effective Annual Cost (EAC)</span>
+      <span class="effective-val" id="eac-val">—</span>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function fmtINR(n) {
+    if (n >= 10000000) return '₹' + (n / 10000000).toFixed(2) + ' Cr';
+    if (n >= 100000) return '₹' + (n / 100000).toFixed(2) + ' L';
+    return '₹' + Math.round(n).toLocaleString('en-IN');
+  }
+
+  function animatePulse(id) {
+    const el = document.getElementById(id);
+    el.classList.remove('pulse');
+    void el.offsetWidth;
+    el.classList.add('pulse');
+  }
+
+  function updateSliderFill(input) {
+    const min = +input.min, max = +input.max, val = +input.value;
+    const pct = ((val - min) / (max - min)) * 100;
+    input.style.background = `linear-gradient(to right, var(--accent) ${pct}%, var(--surface3) ${pct}%)`;
+  }
+
+  function calc() {
+    const P = +document.getElementById('amt').value;
+    const annualRate = +document.getElementById('rate').value;
+    const r = annualRate / 12 / 100;
+    const years = +document.getElementById('tenure').value;
+    const n = years * 12;
+    const feePct = +document.getElementById('fee-pct').value / 100;
+    const gstPct = +document.getElementById('gst').value / 100;
+
+    const emi = r === 0 ? P / n : P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+    const totalRepay = emi * n;
+    const interest = totalRepay - P;
+    const feeBase = P * feePct;
+    const feeGST = feeBase * gstPct;
+    const feeTotal = feeBase + feeGST;
+    const grandTotal = totalRepay + feeTotal;
+
+    const pPct = Math.round(P / grandTotal * 100);
+    const iPct = Math.round(interest / grandTotal * 100);
+    const fPct = 100 - pPct - iPct;
+
+    // EAC: approximate via total cost over loan period
+    const totalCostRatio = grandTotal / P;
+    const eac = ((Math.pow(totalCostRatio, 1 / years) - 1) * 100).toFixed(2);
+
+    document.getElementById('emi-val').textContent = fmtINR(emi);
+    document.getElementById('emi-sub').textContent = 'for ' + n + ' months';
+    document.getElementById('principal-val').textContent = fmtINR(P);
+    document.getElementById('int-val').textContent = fmtINR(interest);
+    document.getElementById('fee-val').textContent = fmtINR(feeTotal);
+    document.getElementById('total-val').textContent = fmtINR(grandTotal);
+    document.getElementById('eac-val').textContent = eac + '% p.a.';
+
+    document.getElementById('p-bar').style.width = pPct + '%';
+    document.getElementById('i-bar').style.width = iPct + '%';
+    document.getElementById('f-bar').style.width = fPct + '%';
+
+    document.getElementById('p-pct').textContent = pPct + '%';
+    document.getElementById('i-pct').textContent = iPct + '%';
+    document.getElementById('f-pct').textContent = fPct + '%';
+
+    document.getElementById('amt-out').textContent = fmtINR(P);
+    document.getElementById('rate-out').textContent = annualRate.toFixed(1) + '%';
+    document.getElementById('tenure-out').textContent = years + ' yr' + (years > 1 ? 's' : '');
+    document.getElementById('fee-pct-out').textContent = (feePct * 100).toFixed(1) + '%';
+    document.getElementById('gst-out').textContent = Math.round(gstPct * 100) + '%';
+    document.getElementById('fee-note').textContent =
+      'Processing fee: ' + fmtINR(feeBase) + ' + GST ' + fmtINR(feeGST) + ' = ' + fmtINR(feeTotal);
+
+    animatePulse('emi-val');
+  }
+
+  const inputs = ['amt', 'rate', 'tenure', 'fee-pct', 'gst'];
+  inputs.forEach(id => {
+    const el = document.getElementById(id);
+    updateSliderFill(el);
+    el.addEventListener('input', () => {
+      updateSliderFill(el);
+      calc();
+    });
+  });
+
+  calc();
+</script>
+</body>
+</html>
